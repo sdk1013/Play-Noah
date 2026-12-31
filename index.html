@@ -20,18 +20,19 @@ canvas{display:block;touch-action:none}
 #set{position:absolute;inset:0;background:rgba(40,30,80,.45);display:flex;align-items:center;justify-content:center;z-index:30}
 #setb{background:#fff;border-radius:28px;padding:22px 24px;width:min(460px,92%);box-shadow:0 12px 40px rgba(0,0,0,.35)}
 #setb h2{margin:0 0 10px;color:#1c4a8a}.row{display:flex;justify-content:space-between;margin:14px 0 8px;font-size:18px;color:#234}
-#vs{width:100%;height:38px}#vb,#mb{display:flex;gap:8px}
-#vb button,#mb button,#sx{flex:1;font-size:18px;padding:13px 6px;border:2px solid #7aa7d9;background:#f3f8ff;border-radius:14px;color:#123}
-#vb button.on,#mb button.on{background:#7aa7d9;color:#fff}#sx{margin-top:20px;width:100%;background:#7aa7d9;color:#fff}
+#vs{width:100%;height:38px}#vb,#mb,#fm{display:flex;gap:8px}
+#vb button,#mb button,#fm button,#sx{flex:1;font-size:18px;padding:13px 6px;border:2px solid #7aa7d9;background:#f3f8ff;border-radius:14px;color:#123}
+#vb button.on,#mb button.on,#fm button.on{background:#7aa7d9;color:#fff}#sx{margin-top:20px;width:100%;background:#7aa7d9;color:#fff}
 </style></head><body>
-<div id="home"><button class="fb" id="gh" style="right:14px;top:14px">⚙️</button><h1>🌈 Play Noah</h1><div id="grid"></div></div>
+<div id="home"><button class="fb" id="gh" style="right:14px;top:14px">⚙️</button><button class="fb" id="fh" style="left:14px;top:14px">⛶</button><h1>🌈 Play Noah</h1><div id="grid"></div></div>
 <div id="play" hidden><canvas id="cv"></canvas><canvas id="cv3" style="display:none"></canvas>
-<button class="fb" id="hm" style="left:12px">🏠</button>
+<button class="fb" id="hm" style="left:12px">🏠</button><button class="fb" id="fs" style="left:76px">⛶</button>
 <button class="fb" id="pv" style="right:204px">◀</button><button class="fb" id="nx" style="right:140px">▶</button><button class="fb" id="sn" style="right:76px">🔊</button><button class="fb" id="gp" style="right:12px">⚙️</button></div>
 <div id="set" hidden><div id="setb"><h2>⚙️ 설정</h2>
 <div class="row"><b>🔊 소리 크기</b><span id="vv">70%</span></div><input type="range" id="vs" min="0" max="100" value="70">
 <div class="row"><b>📳 소리 날 때마다 진동</b></div>
 <div id="vb"><button data-v="0">끄기</button><button data-v="1">약하게</button><button data-v="2">보통</button><button data-v="3">강하게</button></div>
+<div class="row"><b>📺 전체화면</b></div><div id="fm"><button data-f="0">버튼 눌러서</button><button data-f="1">첫 터치에 자동</button></div>
 <div class="row"><b>🎮 놀이 화면</b></div><div id="mb"><button data-m="2d">2D</button><button data-m="3d">3D</button></div>
 <button id="sx">닫기</button></div></div>
 <script>/*THREE*/
@@ -701,13 +702,23 @@ function goHome(){if(cur&&cur.is3)clear3();cur=null;$('play').hidden=true;$('hom
 $('hm').onclick=goHome;$('pv').onclick=()=>openToy(ci-1);$('nx').onclick=()=>openToy(ci+1);
 const sn=()=>$('sn').textContent=snd?'🔊':'🔇';sn();
 $('sn').onclick=()=>{snd=!snd;sn();try{localStorage.setItem('cn_snd',snd?'1':'0')}catch(e){}};
-const setUI=()=>{$('vs').value=Math.round(vol*100);$('vv').textContent=Math.round(vol*100)+'%';document.querySelectorAll('#vb button').forEach(b=>b.classList.toggle('on',+b.dataset.v==vl));document.querySelectorAll('#mb button').forEach(b=>b.classList.toggle('on',b.dataset.m==md))};
+const setUI=()=>{$('vs').value=Math.round(vol*100);$('vv').textContent=Math.round(vol*100)+'%';document.querySelectorAll('#vb button').forEach(b=>b.classList.toggle('on',+b.dataset.v==vl));document.querySelectorAll('#mb button').forEach(b=>b.classList.toggle('on',b.dataset.m==md));document.querySelectorAll('#fm button').forEach(b=>b.classList.toggle('on',+b.dataset.f==fsAuto))};
 const openSet=()=>{setUI();$('set').hidden=false};
 $('gh').onclick=openSet;$('gp').onclick=openSet;$('sx').onclick=()=>$('set').hidden=true;
 $('set').onclick=e=>{if(e.target==$('set'))$('set').hidden=true};
 $('vs').oninput=e=>{setVol(+e.target.value);$('vv').textContent=e.target.value+'%'};$('vs').onchange=()=>bell(523,.5,.2);
 document.querySelectorAll('#vb button').forEach(b=>b.onclick=()=>{vl=+b.dataset.v;try{localStorage.setItem('cn_vib',vl)}catch(e){}setUI();lastv=0;buzz()});
 document.querySelectorAll('#mb button').forEach(b=>b.onclick=()=>{if(b.dataset.m=='3d'&&typeof THREE=='undefined')return;md=b.dataset.m;try{localStorage.setItem('cn_mode',md)}catch(e){}setUI();if(cur){$('set').hidden=true;enter()}});
+const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+let fsAuto=0;try{fsAuto=+(localStorage.getItem('cn_fs')||0)}catch(e){}
+const fsReq=()=>{try{const e=document.documentElement,f=e.requestFullscreen||e.webkitRequestFullscreen;if(f){const r=f.call(e,{navigationUI:'hide'});if(r&&r.catch)r.catch(()=>{})}}catch(x){}};
+const fsTog=()=>{try{if(fsEl()){const f=document.exitFullscreen||document.webkitExitFullscreen;f&&f.call(document)}else fsReq()}catch(x){}};
+$('fs').onclick=fsTog;$('fh').onclick=fsTog;
+if(!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen)){$('fs').hidden=true;$('fh').hidden=true}
+const fsIcon=()=>{$('fs').textContent=$('fh').textContent=fsEl()?'🗗':'⛶'};
+document.addEventListener('fullscreenchange',fsIcon);document.addEventListener('webkitfullscreenchange',fsIcon);
+document.addEventListener('pointerdown',()=>{if(fsAuto&&!fsEl())fsReq()},true);
+document.querySelectorAll('#fm button').forEach(b=>b.onclick=()=>{fsAuto=+b.dataset.f;try{localStorage.setItem('cn_fs',fsAuto)}catch(e){}setUI();if(fsAuto&&!fsEl())fsReq()});
 setVol(vol*100);
 const act={};
 [cv,cv3].forEach(c=>{c.onpointerdown=e=>{try{c.setPointerCapture(e.pointerId)}catch(x){}act[e.pointerId]=1;cur&&cur.down&&cur.down(e.clientX,e.clientY,e.pointerId)};
